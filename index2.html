@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Football Transfers - Force Graph + Fisheye + Zoom</title>
+  <script src="https://d3js.org/d3.v5.min.js"></script>
+  <style>
+    body { margin:0; font-family: Arial, sans-serif; background:#fafafa; }
+    svg { background: #fff; }
+    .link { stroke: #999; stroke-opacity: 0.6; }
+    .node circle { stroke: #fff; stroke-width: 2px; cursor: move; }
+    .node text { font-size: 11px; pointer-events: none; text-anchor: middle; fill: #333; }
+    .tooltip {
+      position: absolute; padding: 8px; background: rgba(0,0,0,0.8);
+      color: white; border-radius: 4px; font-size: 12px; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="tooltip" style="opacity:0;"></div>
+
+<script>
+// Dimensions
+const width = window.innerWidth;
+const height = window.innerHeight;
+
+// Dataset 
+const data = {
+  "nodes": [
+    {"id": "ARG", "group": 1}, {"id": "AUT", "group": 2}, {"id": "BEL", "group":3},
+    {"id": "BGR", "group": 4}, {"id": "BRA", "group": 5}, {"id": "CHE", "group": 6},
+    {"id": "CHL", "group": 7}, {"id": "CMR", "group": 8}, {"id": "COL", "group": 9},
+    {"id": "DEU", "group": 10}, {"id": "DNK", "group": 11}, {"id": "ESP", "group": 12},
+    {"id": "FRA", "group": 13}, {"id": "GBR", "group": 14}, {"id": "GRE", "group": 15},
+    {"id": "HRV", "group": 16}, {"id": "IRN", "group": 17}, {"id": "ITA", "group": 18},
+    {"id": "JAM", "group": 19}, {"id": "JPN", "group": 20}, {"id": "KOR", "group": 21},
+    {"id": "MAR", "group": 22}, {"id": "MEX", "group": 23}, {"id": "NGA", "group": 24},
+    {"id": "NLD", "group": 25}, {"id": "NOR", "group": 26}, {"id": "PRT", "group": 27},
+    {"id": "PRY", "group": 28}, {"id": "ROM", "group": 29}, {"id": "SCO", "group": 30},
+    {"id": "TUN", "group": 31}, {"id": "TUR", "group": 32}, {"id": "USA", "group": 33},
+    {"id": "YUG", "group": 34}, {"id": "ZAF", "group": 35}
+  ],
+  "links": [
+      {"source": "ARG", "target": "ESP", "value": 4},
+      {"source": "ARG", "target": "ITA", "value": 9},
+      {"source": "AUT", "target": "DEU", "value": 7},
+      {"source": "AUT", "target": "ESP", "value": 1},
+      {"source": "AUT", "target": "FRA", "value": 1},
+      {"source": "AUT", "target": "GBR", "value": 1},
+      {"source": "AUT", "target": "ITA", "value": 1},
+      {"source": "BEL", "target": "DEU", "value": 2},
+      {"source": "BEL", "target": "FRA", "value": 2},
+      {"source": "BEL", "target": "ITA", "value": 2},
+      {"source": "BEL", "target": "NLD", "value": 2},
+      {"source": "BGR", "target": "DEU", "value": 4},
+      {"source": "BGR", "target": "ESP", "value": 1},
+      {"source": "BGR", "target": "PRT", "value": 1},
+      {"source": "BGR", "target": "TUR", "value": 4},
+      {"source": "BRA", "target": "ESP", "value": 4},
+      {"source": "BRA", "target": "FRA", "value": 1},
+      {"source": "BRA", "target": "ITA", "value": 5},
+      {"source": "BRA", "target": "JPN", "value": 1},
+      {"source": "BRA", "target": "PRT", "value": 1},
+      {"source": "CHL", "target": "ARG", "value": 1},
+      {"source": "CHL", "target": "ITA", "value": 1},
+      {"source": "CHL", "target": "USA", "value": 1},
+      {"source": "CMR", "target": "AUT", "value": 1},
+      {"source": "CMR", "target": "DEU", "value": 1},
+      {"source": "CMR", "target": "ESP", "value": 2},
+      {"source": "CMR", "target": "FRA", "value": 7},
+      {"source": "CMR", "target": "GRE", "value": 1},
+      {"source": "CMR", "target": "ITA", "value": 2},
+      {"source": "CMR", "target": "JPN", "value": 2},
+      {"source": "CMR", "target": "PRT", "value": 2},
+      {"source": "CMR", "target": "TUR", "value": 2},
+      {"source": "COL", "target": "ARG", "value": 3},
+      {"source": "COL", "target": "BRA", "value": 2},
+      {"source": "COL", "target": "ESP", "value": 1},
+      {"source": "COL", "target": "ITA", "value": 1},
+      {"source": "COL", "target": "USA", "value": 2},
+      {"source": "DEU", "target": "ESP", "value": 1},
+      {"source": "DEU", "target": "FRA", "value": 1},
+      {"source": "DEU", "target": "ITA", "value": 2},
+      {"source": "DNK", "target": "DEU", "value": 3},
+      {"source": "DNK", "target": "ESP", "value": 1},
+      {"source": "DNK", "target": "GBR", "value": 6},
+      {"source": "DNK", "target": "ITA", "value": 1},
+      {"source": "DNK", "target": "NLD", "value": 1},
+      {"source": "DNK", "target": "SCO", "value": 3},
+      {"source": "DNK", "target": "TUR", "value": 1},
+      {"source": "HRV", "target": "AUT", "value": 1},
+      {"source": "HRV", "target": "DEU", "value": 2},
+      {"source": "HRV", "target": "ESP", "value": 4},
+      {"source": "HRV", "target": "GBR", "value": 2},
+      {"source": "HRV", "target": "ITA", "value": 4},
+      {"source": "HRV", "target": "TUR", "value": 1},
+      {"source": "IRN", "target": "DEU", "value": 3},
+      {"source": "ITA", "target": "ESP", "value": 2},
+      {"source": "ITA", "target": "FRA", "value": 1},
+      {"source": "ITA", "target": "GBR", "value": 2},
+      {"source": "JAM", "target": "GBR", "value": 1},
+      {"source": "KOR", "target": "FRA", "value": 1},
+      {"source": "KOR", "target": "JPN", "value": 4},
+      {"source": "MAR", "target": "FRA", "value": 3},
+      {"source": "MAR", "target": "DEU", "value": 4},
+      {"source": "MAR", "target": "ESP", "value": 1},
+      {"source": "MAR", "target": "TUN", "value": 1},
+      {"source": "MAR", "target": "ITA", "value": 3},
+      {"source": "MAR", "target": "PRT", "value": 1},
+      {"source": "NGA", "target": "BGR", "value": 2},
+      {"source": "NGA", "target": "CHE", "value": 1},
+      {"source": "NGA", "target": "DEU", "value": 1},
+      {"source": "NGA", "target": "FRA", "value": 4},
+      {"source": "NGA", "target": "ESP", "value": 3},
+      {"source": "NGA", "target": "ITA", "value": 2},
+      {"source": "NGA", "target": "NLD", "value": 3},
+      {"source": "NGA", "target": "USA", "value": 3},
+      {"source": "NGA", "target": "TUR", "value": 1},
+      {"source": "NGA", "target": "ZAF", "value": 1},
+      {"source": "NLD", "target": "DEU", "value": 1},
+      {"source": "NLD", "target": "ESP", "value": 5},
+      {"source": "NLD", "target": "GRE", "value": 4},
+      {"source": "NLD", "target": "ITA", "value": 2},
+      {"source": "NOR", "target": "DEU", "value": 3},
+      {"source": "NOR", "target": "ESP", "value": 1},
+      {"source": "NOR", "target": "GBR", "value": 12},
+      {"source": "NOR", "target": "GRE", "value": 2},
+      {"source": "NOR", "target": "ITA", "value": 1},
+      {"source": "NOR", "target": "SCO", "value": 3},
+      {"source": "YUG", "target": "ITA", "value": 7},
+      {"source": "YUG", "target": "JPN", "value": 2},
+      {"source": "PRY", "target": "MEX", "value": 1}
+    ]
+};
+
+// Couleurs par groupe
+const color = d3.scaleOrdinal(d3.schemeCategory10);
+
+// Création du SVG avec zoom
+const svg = d3.select("body").append("svg")
+    .attr("width", width)
+    .attr("height", height);
+
+const container = svg.append("g");
+
+const zoom = d3.zoom()
+    .scaleExtent([0.1, 10])
+    .on("zoom", () => container.attr("transform", d3.event.transform));
+svg.call(zoom);
+
+// Fisheye (effet loupe)
+const fisheye = d3.fisheye.circular()
+    .radius(200)
+    .distortion(4);
+
+// Liens
+const link = container.append("g")
+    .attr("class", "links")
+    .selectAll("line")
+    .data(data.links)
+    .enter().append("line")
+    .attr("class", "link")
+    .attr("stroke-width", d => Math.sqrt(d.value) * 1.5);
+
+// Nœuds
+const node = container.append("g")
+    .attr("class", "nodes")
+    .selectAll("g")
+    .data(data.nodes)
+    .enter().append("g")
+    .call(drag(simulation));
+
+node.append("circle")
+    .attr("r", 8)
+    .attr("fill", d => color(d.group))
+    .attr("stroke", "#fff")
+    .attr("stroke-width", 2);
+
+node.append("text")
+    .text(d => d.id)
+    .attr("dy", ".35em")
+    .attr("text-anchor", "middle")
+    .style("font-size", "12px")
+    .style("font-weight", "bold")
+    .style("fill", "#000");
+
+// Tooltip
+const tooltip = d3.select(".tooltip");
+node.on("mouseover", d => {
+    tooltip.transition().duration(200).style("opacity", .9);
+    tooltip.html(`${d.id}<br/>Transferts sortants: ${countOutgoing(d)}`)
+           .style("left", (d3.event.pageX + 10) + "px")
+           .style("top", (d3.event.pageY - 28) + "px");
+})
+.on("mouseout", () => tooltip.transition().duration(500).style("opacity", 0));
+
+// Simulation force
+const simulation = d3.forceSimulation(data.nodes)
+    .force("link", d3.forceLink(data.links).id(d => d.id).distance(50))
+    .force("charge", d3.forceManyBody().strength(-400))
+    .force("center", d3.forceCenter(width / 2, height / 2))
+    .force("collision", d3.forceCollide().radius(20))
+    .on("tick", ticked);
+
+// Drag
+function drag(simulation) {
+  function dragstarted(d) {
+    if (!d3.event.active) simulation.alphaTarget(0.3).restart();
+    d.fx = d.x; d.fy = d.y;
+  }
+  function dragged(d) {
+    d.fx = d3.event.x; d.fy = d3.event.y;
+  }
+  function dragended(d) {
+    if (!d3.event.active) simulation.alphaTarget(0);
+    d.fx = null; d.fy = null;
+  }
+  return d3.drag()
+      .on("start", dragstarted)
+      .on("drag", dragged)
+      .on("end", dragended);
+}
+
+// Mise à jour positions (avec fisheye)
+function ticked() {
+  link
+      .attr("x1", d => d.source.fisheye ? d.source.fisheye.x : d.source.x)
+      .attr("y1", d => d.source.fisheye ? d.source.fisheye.y : d.source.y)
+      .attr("x2", d => d.target.fisheye ? d.target.fisheye.x : d.target.y)
+      .attr("y2", d => d.target.fisheye ? d.target.fisheye.y : d.target.y);
+
+  node.attr("transform", d => `translate(${d.fisheye ? d.fisheye.x : d.x},${d.fisheye ? d.fisheye.y : d.y})`);
+}
+
+// Activation du fisheye au mouvement de la souris
+svg.on("mousemove", function() {
+  fisheye.focus(d3.mouse(this));
+
+  data.nodes.forEach(d => {
+    const fe = fisheye(d);
+    d.fisheye = fe;
+  });
+
+  ticked();
+});
+
+// Fonction pour compter les transferts sortants (bonus)
+function countOutgoing(node) {
+  return data.links.filter(l => l.source.id === node.id).length;
+}
+
+</script>
+</body>
+</html>
